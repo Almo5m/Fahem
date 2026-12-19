@@ -69,3 +69,20 @@ export async function setHiddenAction(userId: string, hidden: boolean): Promise<
   await adminClient().from("profiles").update({ hidden_from_ranking: hidden }).eq("id", userId);
   revalidatePath("/admin/students");
 }
+
+const LEVELS = ["all", "A1", "A2", "B1"] as const;
+
+/** Moves every word of a level (or of all levels) from one status to another in one step. */
+export async function setLevelStatusAction(level: (typeof LEVELS)[number], from: Status, to: Status): Promise<void> {
+  await actionAdmin();
+  if (!LEVELS.includes(level) || !STATUSES.includes(from) || !STATUSES.includes(to)) throw new Error("BAD_INPUT");
+  const db = adminClient();
+  let query = db.from("units").select("id");
+  if (level !== "all") query = query.eq("level", level);
+  const { data } = await query;
+  const ids = (data ?? []).map((unit) => unit.id as string);
+  for (let start = 0; start < ids.length; start += 50) {
+    await db.from("words").update({ status: to }).eq("status", from).in("unit_id", ids.slice(start, start + 50));
+  }
+  revalidatePath("/admin", "layout");
+}

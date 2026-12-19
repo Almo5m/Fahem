@@ -20,7 +20,7 @@ Next.js 16 (App Router) + TypeScript + Tailwind v4 + Supabase + Vercel. عربي
 
 ## التشغيل
 
-1. اعمل مشروع على Supabase، ونفّذ `supabase/schema.sql` في SQL Editor، وبعده `supabase/seed-words.sql` (كلمات مبدئية كمسودات).
+1. اعمل مشروع على Supabase، ونفّذ `supabase/schema.sql` في SQL Editor. الكلمات بتتضاف من لوحة الأدمن عن طريق `/admin/import` (الصيغة في `docs/ai-import-prompt.md`).
 2. انسخ `.env.example` لـ `.env.local` واملاه:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -33,7 +33,7 @@ Next.js 16 (App Router) + TypeScript + Tailwind v4 + Supabase + Vercel. عربي
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = 'YOUR_EMAIL');
    ```
-6. من `/admin/words` انشر الكلمات اللي راجعتها.
+6. استورد الكلمات من `/admin/import`، وبعدها انشرها من `/admin/words`.
 
 أوامر مفيدة: `npm test`, `npm run typecheck`, `npm run build`.
 

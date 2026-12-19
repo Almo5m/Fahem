@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setUnitStatusAction, setWordStatusAction, updateWordAction } from "../actions";
+import { setLevelStatusAction, setUnitStatusAction, setWordStatusAction, updateWordAction } from "../actions";
 
 type Status = "draft" | "review" | "published";
 
@@ -13,8 +13,8 @@ export function UnitActions({ unitId, review, draft, published }: { unitId: stri
   return (
     <div className="flex flex-wrap gap-2">
       {draft > 0 ? (
-        <button type="button" className={small} disabled={pending} onClick={() => start(() => setUnitStatusAction(unitId, "draft", "review"))}>
-          المسودات للمراجعة
+        <button type="button" className={small} disabled={pending} onClick={() => start(() => setUnitStatusAction(unitId, "draft", "published"))}>
+          انشر المسودات ({draft})
         </button>
       ) : null}
       {review > 0 ? (
@@ -80,5 +80,42 @@ export function WordRow({ id, term, meaning, status }: { id: string; term: strin
         </div>
       )}
     </li>
+  );
+}
+
+const LEVELS = [
+  { key: "A1", label: "A1" },
+  { key: "A2", label: "A2" },
+  { key: "B1", label: "B1" },
+  { key: "all", label: "كل المستويات" },
+] as const;
+
+/** One-click publishing for a whole level. Asks for confirmation because it reaches every unit in it. */
+export function BulkActions() {
+  const [pending, start] = useTransition();
+  const [done, setDone] = useState<string | null>(null);
+
+  function publish(level: (typeof LEVELS)[number]) {
+    if (!window.confirm(`تنشر كل كلمات ${level.label} (المسودات والمراجعة) للطلاب؟`)) return;
+    setDone(null);
+    start(async () => {
+      await setLevelStatusAction(level.key, "draft", "published");
+      await setLevelStatusAction(level.key, "review", "published");
+      setDone(`اتنشرت كلمات ${level.label}`);
+    });
+  }
+
+  return (
+    <section className="card space-y-3 p-4">
+      <h2 className="font-black">نشر سريع</h2>
+      <div className="flex flex-wrap gap-2">
+        {LEVELS.map((level) => (
+          <button key={level.key} type="button" className={small} disabled={pending} onClick={() => publish(level)}>
+            انشر {level.label}
+          </button>
+        ))}
+      </div>
+      {done ? <p role="status" className="text-sm font-bold text-[var(--good)]">{done}</p> : null}
+    </section>
   );
 }

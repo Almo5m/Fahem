@@ -86,6 +86,11 @@ function CardView({ card, busy, onContinue, seed }: { card: LearnCard; busy: boo
           <span className="rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-black text-[var(--primary)]">{card.pos}</span>
         </div>
         <p className="text-2xl font-black text-[var(--good)]">{card.meaningAr}</p>
+        {card.synonyms.length > 0 ? (
+          <p lang="en" className="ltr text-sm font-semibold text-[var(--ink-soft)]">
+            ≈ {card.synonyms.join(" · ")}
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2 pt-2">
           <Button variant="secondary" disabled={!speechSupported} onClick={() => speak(card.situationEn ?? card.term)} type="button">
             <SpeakerIcon size={20} />
@@ -104,6 +109,25 @@ function CardView({ card, busy, onContinue, seed }: { card: LearnCard; busy: boo
           </p>
         ) : null}
       </section>
+      {card.memoryHook ? (
+        <section className="card-flat space-y-1 p-4" aria-label="خطاف الذاكرة">
+          <p className="text-xs font-black text-[var(--warn)]">اربطها في دماغك</p>
+          <p className="font-semibold leading-relaxed">{card.memoryHook}</p>
+        </section>
+      ) : null}
+      {card.extraExamples.length > 0 ? (
+        <section className="card-flat space-y-3 p-4" aria-label="أمثلة شبيهة">
+          <p className="text-xs font-black text-[var(--primary)]">أمثلة شبيهة</p>
+          <ul className="space-y-2">
+            {card.extraExamples.map((example) => (
+              <li key={example.en}>
+                <p lang="en" className="ltr font-bold">{example.en}</p>
+                <p className="text-sm text-[var(--ink-soft)]">{example.ar}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <Button block loading={busy} onClick={onContinue}>
         فهمتها، اختبرني
       </Button>

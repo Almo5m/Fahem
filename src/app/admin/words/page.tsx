@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { fetchAll } from "@/features/study/data";
 import { adminClient } from "@/lib/supabase/admin";
-import { UnitActions, WordRow } from "./controls";
+import { BulkActions, UnitActions, WordRow } from "./controls";
 
 export const metadata: Metadata = { title: "الكلمات" };
 
@@ -27,6 +27,7 @@ export default async function AdminWords({ searchParams }: { searchParams: Promi
 
   return (
     <main className="space-y-5">
+      <BulkActions />
       <ul className="space-y-2">
         {units.map((unit) => {
           const entry = counts.get(unit.id) ?? { draft: 0, review: 0, published: 0 };

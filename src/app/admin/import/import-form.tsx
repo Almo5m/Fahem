@@ -15,7 +15,12 @@ const EXAMPLE = `{
       "example_en": "my luggage is heavy",
       "example_ar": "شنطتي تقيلة",
       "situation_en": "At the airport, you wait for your luggage.",
-      "situation_ar": "في المطار وانت مستني شنطتك."
+      "situation_ar": "في المطار وانت مستني شنطتك.",
+      "memory_hook": "luggage = لاجاج، تخيل لاجئ شايل شنطة تقيلة",
+      "synonyms": ["baggage", "bags"],
+      "extra_examples": [
+        { "en": "Please put your luggage here.", "ar": "من فضلك حط شنطتك هنا." }
+      ]
     }
   ]
 }`;

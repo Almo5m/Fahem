@@ -27,11 +27,17 @@ export async function saveStartAction(_previous: StartFormState, formData: FormD
     if (!phone) return { error: "رقم ولي الأمر مش مظبوط. اكتبه زي 01012345678." };
     await db.from("parent_contacts").delete().eq("user_id", profile.id);
     const { error } = await db.from("parent_contacts").insert({ user_id: profile.id, phone });
-    if (error) return { error: "معرفناش نحفظ الرقم. جرّب تاني." };
+    if (error) {
+      console.error("parent_contacts insert failed:", error.message);
+      return { error: "معرفناش نحفظ الرقم. جرّب تاني." };
+    }
   }
 
   const { error } = await db.from("profiles").update({ display_name: name.data }).eq("id", profile.id);
-  if (error) return { error: "معرفناش نحفظ اسمك. جرّب تاني." };
+  if (error) {
+    console.error("profiles update failed:", error.message);
+    return { error: "معرفناش نحفظ اسمك. جرّب تاني." };
+  }
   redirect("/level-test");
 }
 

@@ -71,6 +71,9 @@ create table if not exists public.words (
   example_ar text,
   situation_en text,
   situation_ar text,
+  memory_hook text,
+  synonyms text[] not null default '{}',
+  extra_examples jsonb not null default '[]',
   status text not null default 'draft' check (status in ('draft', 'review', 'published')),
   created_at timestamptz not null default now(),
   unique (unit_id, term)
@@ -192,6 +195,12 @@ create policy parent_contacts_read on public.parent_contacts for select to authe
 -- Reads only: remove every write privilege from the browser-facing roles.
 revoke all on all tables in schema public from anon, authenticated;
 grant select on all tables in schema public to authenticated;
+
+-- The server (service role key) does all writes. Granted explicitly so it never depends on project defaults.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
 
 -- ---------------------------------------------------------------- leaderboard
 -- period: 'week' (Saturday to Friday, Cairo time) or 'all'.

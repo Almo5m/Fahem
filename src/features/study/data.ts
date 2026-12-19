@@ -140,6 +140,9 @@ export interface LearnCard {
   meaningAr: string;
   situationEn: string | null;
   situationAr: string | null;
+  memoryHook: string | null;
+  synonyms: string[];
+  extraExamples: { en: string; ar: string }[];
   check: PromptItem;
 }
 
@@ -186,6 +189,9 @@ export async function buildSession(db: SupabaseClient, profile: Profile, now = n
         meaningAr: full.meaning_ar,
         situationEn: full.situation_en ?? full.example_en,
         situationAr: full.situation_ar ?? full.example_ar,
+        memoryHook: full.memory_hook,
+        synonyms: full.synonyms ?? [],
+        extraExamples: full.extra_examples ?? [],
         check: buildPrompt(candidate, "mcq", catalog, random),
       },
     ];

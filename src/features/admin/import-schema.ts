@@ -15,6 +15,17 @@ export const wordSchema = z.object({
   example_ar: optionalText,
   situation_en: optionalText,
   situation_ar: optionalText,
+  memory_hook: optionalText,
+  synonyms: z
+    .array(z.string().trim().min(1).max(40))
+    .max(6)
+    .nullish()
+    .transform((value) => value ?? []),
+  extra_examples: z
+    .array(z.object({ en: z.string().trim().min(1).max(200), ar: z.string().trim().min(1).max(200) }))
+    .max(4)
+    .nullish()
+    .transform((value) => value ?? []),
 });
 
 export const importSchema = z.object({

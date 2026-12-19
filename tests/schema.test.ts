@@ -9,6 +9,7 @@ const SUPABASE_STUB = `
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin;
 `;
 
 let db: PGlite;
@@ -134,6 +135,21 @@ describe("leaderboard", () => {
   it("anonymous visitors cannot call it", async () => {
     await db.exec("reset role; set role anon;");
     await expect(db.query("select * from public.leaderboard('all')")).rejects.toThrow();
+    await db.exec("reset role;");
+  });
+});
+
+describe("word enrichment columns", () => {
+  it("defaults to empty hook data and lets the server role write it", async () => {
+    await db.exec("reset role;");
+    const row = await db.query<{ synonyms: string[]; extra_examples: unknown; memory_hook: string | null }>(
+      "select synonyms, extra_examples, memory_hook from public.words limit 1",
+    );
+    expect(row.rows[0].synonyms).toEqual([]);
+    expect(row.rows[0].extra_examples).toEqual([]);
+    expect(row.rows[0].memory_hook).toBeNull();
+    await db.exec("set role service_role;");
+    await db.exec("update public.words set memory_hook = 'x', synonyms = array['a'] where id = (select id from public.words limit 1)");
     await db.exec("reset role;");
   });
 });

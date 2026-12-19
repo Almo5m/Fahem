@@ -20,6 +20,9 @@ export interface Word {
   example_ar: string | null;
   situation_en: string | null;
   situation_ar: string | null;
+  memory_hook: string | null;
+  synonyms: string[];
+  extra_examples: { en: string; ar: string }[];
   status: "draft" | "review" | "published";
 }
 

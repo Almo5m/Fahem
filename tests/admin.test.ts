@@ -51,3 +51,26 @@ describe("import validation", () => {
     expect(checkImport(JSON.stringify({ unit_id: "b1-05", unit: { level: "C2", title_ar: "a", title_en: "b" }, words: [word] })).ok).toBe(false);
   });
 });
+
+describe("import enrichment fields", () => {
+  it("accepts hook, synonyms and extra examples and defaults them when missing", () => {
+    const full = checkImport(
+      JSON.stringify({
+        unit_id: "b1-05",
+        words: [{ term: "luggage", meaning_ar: "شنطة", memory_hook: "خطاف", synonyms: ["baggage"], extra_examples: [{ en: "a", ar: "ب" }] }],
+      }),
+    );
+    expect(full.ok).toBe(true);
+    expect(full.value?.words[0].synonyms).toEqual(["baggage"]);
+    const bare = checkImport(JSON.stringify({ unit_id: "b1-05", words: [{ term: "a", meaning_ar: "ب" }] }));
+    expect(bare.value?.words[0].synonyms).toEqual([]);
+    expect(bare.value?.words[0].extra_examples).toEqual([]);
+    expect(bare.value?.words[0].memory_hook).toBeNull();
+  });
+  it("rejects too many synonyms or examples", () => {
+    const synonyms = Array.from({ length: 7 }, (_, i) => `s${i}`);
+    expect(checkImport(JSON.stringify({ unit_id: "b1-05", words: [{ term: "a", meaning_ar: "ب", synonyms }] })).ok).toBe(false);
+    const extra = Array.from({ length: 5 }, () => ({ en: "a", ar: "b" }));
+    expect(checkImport(JSON.stringify({ unit_id: "b1-05", words: [{ term: "a", meaning_ar: "ب", extra_examples: extra }] })).ok).toBe(false);
+  });
+});
