@@ -1,0 +1,139 @@
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { beforeAll, describe, expect, it } from "vitest";
+
+// A tiny stand-in for the parts of Supabase the schema depends on.
+const SUPABASE_STUB = `
+  create schema if not exists auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}'::jsonb);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create role anon nologin;
+  create role authenticated nologin;
+`;
+
+let db: PGlite;
+
+async function actAs(userId: string | null) {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${userId ?? ""}', false);`);
+  if (userId) await db.exec("set role authenticated;");
+}
+
+async function newUser(email: string, name = ""): Promise<string> {
+  await db.exec("reset role;");
+  const result = await db.query<{ id: string }>(
+    `insert into auth.users (email, raw_user_meta_data) values ($1, $2::jsonb) returning id`,
+    [email, JSON.stringify(name ? { full_name: name } : {})],
+  );
+  return result.rows[0].id;
+}
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(SUPABASE_STUB);
+  await db.exec(readFileSync("supabase/schema.sql", "utf8"));
+  await db.exec(readFileSync("supabase/seed-words.sql", "utf8"));
+});
+
+describe("schema and seed", () => {
+  it("loads every seeded word as a draft", async () => {
+    const result = await db.query<{ status: string; count: string }>("select status, count(*)::text as count from public.words group by status");
+    expect(result.rows).toEqual([{ status: "draft", count: "2323" }]);
+  });
+
+  it("is safe to run the schema twice", async () => {
+    await db.exec(readFileSync("supabase/schema.sql", "utf8"));
+  });
+
+  it("creates a profile automatically for a new user", async () => {
+    const id = await newUser("a@example.com", "منى أحمد");
+    const profile = await db.query<{ display_name: string; role: string }>("select display_name, role from public.profiles where id = $1", [id]);
+    expect(profile.rows[0]).toEqual({ display_name: "منى أحمد", role: "student" });
+  });
+});
+
+describe("row level security", () => {
+  it("students see only published words", async () => {
+    const student = await newUser("s1@example.com");
+    await db.exec("reset role; update public.words set status = 'published' where unit_id = 'a1-01';");
+    await actAs(student);
+    const result = await db.query<{ count: string }>("select count(*)::text as count from public.words");
+    expect(Number(result.rows[0].count)).toBeGreaterThan(0);
+    expect(Number(result.rows[0].count)).toBeLessThan(2323);
+  });
+
+  it("students cannot write to any table", async () => {
+    const student = await newUser("s2@example.com");
+    await actAs(student);
+    await expect(db.exec("update public.profiles set role = 'admin'")).rejects.toThrow();
+    await expect(db.exec(`insert into public.point_events (user_id, points, reason, day) values ('${student}', 999, 'cheat', now()::date)`)).rejects.toThrow();
+    await expect(db.exec("update public.words set status = 'published'")).rejects.toThrow();
+  });
+
+  it("students read only their own progress", async () => {
+    const first = await newUser("s3@example.com");
+    const second = await newUser("s4@example.com");
+    await db.exec(`reset role; insert into public.point_events (user_id, points, reason, ref, day) values ('${first}', 10, 'x', 'r1', now()::date), ('${second}', 5, 'x', 'r2', now()::date);`);
+    await actAs(first);
+    const mine = await db.query<{ user_id: string }>("select user_id from public.point_events");
+    expect(mine.rows.every((row) => row.user_id === first)).toBe(true);
+    expect(mine.rows.length).toBe(1);
+  });
+
+  it("parent phone numbers are hidden from students and visible to the admin", async () => {
+    const student = await newUser("s5@example.com");
+    const admin = await newUser("admin@example.com");
+    await db.exec(`reset role; update public.profiles set role = 'admin' where id = '${admin}'; insert into public.parent_contacts (user_id, phone) values ('${student}', '+201001234567');`);
+    await actAs(student);
+    expect((await db.query("select * from public.parent_contacts")).rows).toHaveLength(0);
+    await actAs(admin);
+    expect((await db.query("select * from public.parent_contacts")).rows.length).toBeGreaterThan(0);
+  });
+
+  it("rejects malformed parent phone numbers", async () => {
+    const student = await newUser("s6@example.com");
+    await db.exec("reset role;");
+    await expect(db.exec(`insert into public.parent_contacts (user_id, phone) values ('${student}', 'call me maybe')`)).rejects.toThrow();
+  });
+
+  it("awards each exercise on each word once per day", async () => {
+    const student = await newUser("s7@example.com");
+    await db.exec(`reset role; insert into public.point_events (user_id, points, reason, ref, day) values ('${student}', 10, 'ar2en', 'ar2en:w1', now()::date);`);
+    await expect(db.exec(`insert into public.point_events (user_id, points, reason, ref, day) values ('${student}', 10, 'ar2en', 'ar2en:w1', now()::date)`)).rejects.toThrow();
+  });
+});
+
+describe("leaderboard", () => {
+  it("ranks students by points, hides opted-out students and flags the caller", async () => {
+    await db.exec("reset role; delete from public.point_events;");
+    const high = await newUser("l1@example.com", "الأولى");
+    const low = await newUser("l2@example.com", "الثاني");
+    const hidden = await newUser("l3@example.com", "مخفي");
+    await db.exec(`
+      update public.profiles set hidden_from_ranking = true where id = '${hidden}';
+      insert into public.point_events (user_id, points, reason, ref, day) values
+        ('${high}', 50, 'x', 'a', now()::date),
+        ('${low}', 20, 'x', 'b', now()::date),
+        ('${hidden}', 500, 'x', 'c', now()::date);
+    `);
+    await actAs(low);
+    const board = await db.query<{ place: string; display_name: string; points: string; is_me: boolean }>("select * from public.leaderboard('all')");
+    expect(board.rows.map((row) => row.display_name)).toEqual(["الأولى", "الثاني"]);
+    expect(board.rows.map((row) => row.is_me)).toEqual([false, true]);
+    expect(Number(board.rows[0].points)).toBe(50);
+  });
+
+  it("the weekly board ignores points from before the current week", async () => {
+    await db.exec("reset role; delete from public.point_events;");
+    const student = await newUser("l4@example.com", "قديم");
+    await db.exec(`insert into public.point_events (user_id, points, reason, ref, day) values ('${student}', 40, 'x', 'old', (now() - interval '40 days')::date);`);
+    await actAs(student);
+    expect((await db.query("select * from public.leaderboard('week')")).rows).toHaveLength(0);
+    expect((await db.query("select * from public.leaderboard('all')")).rows).toHaveLength(1);
+  });
+
+  it("anonymous visitors cannot call it", async () => {
+    await db.exec("reset role; set role anon;");
+    await expect(db.query("select * from public.leaderboard('all')")).rejects.toThrow();
+    await db.exec("reset role;");
+  });
+});

@@ -1,0 +1,57 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { fetchAll } from "@/features/study/data";
+import { adminClient } from "@/lib/supabase/admin";
+import { UnitActions, WordRow } from "./controls";
+
+export const metadata: Metadata = { title: "الكلمات" };
+
+type Status = "draft" | "review" | "published";
+
+export default async function AdminWords({ searchParams }: { searchParams: Promise<{ unit?: string }> }) {
+  const { unit: selected } = await searchParams;
+  const db = adminClient();
+  const units = await fetchAll<{ id: string; level: string; title_ar: string; sort: number }>((from, to) => db.from("units").select("id, level, title_ar, sort").order("sort").order("id").range(from, to));
+  const statuses = await fetchAll<{ unit_id: string; status: Status }>((from, to) => db.from("words").select("unit_id, status").order("id").range(from, to));
+
+  const counts = new Map<string, Record<Status, number>>();
+  for (const row of statuses) {
+    const entry = counts.get(row.unit_id) ?? { draft: 0, review: 0, published: 0 };
+    entry[row.status] += 1;
+    counts.set(row.unit_id, entry);
+  }
+
+  const words = selected
+    ? ((await db.from("words").select("id, term, meaning_ar, status").eq("unit_id", selected).order("term")).data ?? [])
+    : [];
+
+  return (
+    <main className="space-y-5">
+      <ul className="space-y-2">
+        {units.map((unit) => {
+          const entry = counts.get(unit.id) ?? { draft: 0, review: 0, published: 0 };
+          return (
+            <li key={unit.id} className={`card space-y-2 p-3 ${selected === unit.id ? "border-2 border-[var(--primary)]" : ""}`}>
+              <div className="flex items-center justify-between gap-3">
+                <Link href={selected === unit.id ? "/admin/words" : `/admin/words?unit=${unit.id}`} className="min-h-11 flex-1 py-2 font-black">
+                  {unit.level} · {unit.title_ar}
+                </Link>
+                <p className="text-xs font-bold text-[var(--ink-soft)]">
+                  {entry.published} منشورة · {entry.review} مراجعة · {entry.draft} مسودة
+                </p>
+              </div>
+              <UnitActions unitId={unit.id} review={entry.review} draft={entry.draft} published={entry.published} />
+              {selected === unit.id ? (
+                <ul className="divide-y divide-[var(--border)] pt-2">
+                  {words.map((word) => (
+                    <WordRow key={word.id} id={word.id} term={word.term} meaning={word.meaning_ar} status={word.status as Status} />
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </main>
+  );
+}

@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+/*
+  Identity tokens. Colors, glass cards and the light/dark pair come from the Talib Ilm look;
+  the structure of the screens is Fahem's own.
+*/
+@theme {
+  --font-sans: "Cairo Variable", system-ui, sans-serif;
+
+  --color-navy-50: #eef2fb;
+  --color-navy-100: #dbe4f7;
+  --color-navy-500: #3d5fc4;
+  --color-navy-600: #2c4aa6;
+  --color-navy-700: #1e3a8a;
+  --color-navy-900: #0f1b3d;
+  --color-leaf-400: #4ade80;
+  --color-leaf-500: #22c55e;
+  --color-leaf-700: #15803d;
+  --color-amber-500: #d97706;
+  --color-rose-500: #e11d48;
+
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+}
+
+:root {
+  --bg-from: #eef2fb;
+  --bg-to: #e0f0ee;
+  --surface: rgb(255 255 255 / 0.78);
+  --surface-strong: #ffffff;
+  --border: #dbe2f0;
+  --ink: #0f1b3d;
+  --ink-soft: #5a6785;
+  --primary: #1e3a8a;
+  --primary-ink: #ffffff;
+  --primary-soft: #dbe4f7;
+  --good: #15803d;
+  --good-soft: #dcfce7;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --bad: #be123c;
+  --bad-soft: #ffe4e9;
+  --focus: #1e3a8a;
+  --shadow: 0 1px 2px rgb(15 27 61 / 0.05), 0 8px 24px rgb(15 27 61 / 0.06);
+}
+
+:root[data-theme="dark"] {
+  --bg-from: #050d26;
+  --bg-to: #0c2150;
+  --surface: rgb(255 255 255 / 0.06);
+  --surface-strong: #121f45;
+  --border: rgb(255 255 255 / 0.14);
+  --ink: #f3f6ff;
+  --ink-soft: #a5b1d0;
+  --primary: #6f8ff0;
+  --primary-ink: #050d26;
+  --primary-soft: rgb(111 143 240 / 0.18);
+  --good: #4ade80;
+  --good-soft: rgb(74 222 128 / 0.14);
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 0.14);
+  --bad: #fb7185;
+  --bad-soft: rgb(251 113 133 / 0.14);
+  --focus: #9db4ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-from: #050d26;
+    --bg-to: #0c2150;
+    --surface: rgb(255 255 255 / 0.06);
+    --surface-strong: #121f45;
+    --border: rgb(255 255 255 / 0.14);
+    --ink: #f3f6ff;
+    --ink-soft: #a5b1d0;
+    --primary: #6f8ff0;
+    --primary-ink: #050d26;
+    --primary-soft: rgb(111 143 240 / 0.18);
+    --good: #4ade80;
+    --good-soft: rgb(74 222 128 / 0.14);
+    --warn: #fbbf24;
+    --warn-soft: rgb(251 191 36 / 0.14);
+    --bad: #fb7185;
+    --bad-soft: rgb(251 113 133 / 0.14);
+    --focus: #9db4ff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.25);
+  }
+}
+
+html {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: linear-gradient(160deg, var(--bg-from), var(--bg-to)) fixed;
+  line-height: 1.7;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+}
+
+.card-flat {
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+/* English words and examples stay left-to-right inside right-to-left screens. */
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.28s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Flat Bo, shown when the device cannot draw the 3D robot. */
+.bo-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18%;
+  width: 78%;
+  height: 62%;
+  margin: 16% auto 0;
+  border-radius: 32%;
+  background: linear-gradient(160deg, #1b2a6b, #0a1030);
+  box-shadow: 0 0 0 5px #f4f6ff, 0 8px 18px rgb(26 16 102 / 0.25);
+}
+.bo-fallback span {
+  width: 14%;
+  height: 34%;
+  border-radius: 999px;
+  background: #5fd8ff;
+  box-shadow: 0 0 10px #37c8ff;
+}
+.bo-fallback[data-mood="happy"] span {
+  height: 18%;
+}
+.bo-fallback[data-mood="sad"] span:first-child {
+  transform: rotate(18deg);
+}
+.bo-fallback[data-mood="sad"] span:last-child {
+  transform: rotate(-18deg);
+}
