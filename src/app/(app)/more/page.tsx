@@ -14,7 +14,7 @@ export default async function MorePage() {
   return (
     <main className="space-y-6">
       <h1 className="text-3xl font-black">المزيد</h1>
-      <Settings name={profile.display_name} target={profile.weekly_target} showBo={profile.show_bo} hasParentPhone={Boolean(data)} />
+      <Settings grade={profile.grade} name={profile.display_name} target={profile.weekly_target} showBo={profile.show_bo} hasParentPhone={Boolean(data)} />
 
       <nav aria-label="روابط" className="card divide-y divide-[var(--border)]">
         {profile.role === "admin" ? (

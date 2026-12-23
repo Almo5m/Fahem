@@ -3,15 +3,37 @@
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { GRADES } from "@/features/curriculum/curriculum";
 import { saveStartAction, type StartFormState } from "@/features/profile/actions";
 
-export function StartForm({ initialName }: { initialName: string }) {
+export function StartForm({ initialName, initialGrade }: { initialName: string; initialGrade: number | null }) {
   const [state, action, pending] = useActionState<StartFormState, FormData>(saveStartAction, {});
   const [phone, setPhone] = useState("");
+  const [grade, setGrade] = useState<number | null>(initialGrade);
 
   return (
     <form action={action} className="space-y-5">
       <Field label="اسمك" name="name" defaultValue={initialName} autoComplete="name" maxLength={60} required hint="الاسم ده هيظهر في لوحة الترتيب." />
+
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-bold">صفك الدراسي</legend>
+        <input type="hidden" name="grade" value={grade ?? ""} />
+        <div className="grid gap-2">
+          {GRADES.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={grade === item.value}
+              onClick={() => setGrade(item.value)}
+              className={`min-h-14 rounded-2xl border-2 px-4 text-start text-base font-black transition ${
+                grade === item.value ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]" : "border-[var(--border)] bg-[var(--surface-strong)]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <section className="card-flat space-y-3 p-4">
         <Field
@@ -40,7 +62,7 @@ export function StartForm({ initialName }: { initialName: string }) {
         </p>
       ) : null}
       <Button type="submit" block loading={pending}>
-        كمّل لاختبار المستوى
+        ابدأ
       </Button>
     </form>
   );

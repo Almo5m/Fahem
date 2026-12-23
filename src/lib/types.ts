@@ -4,6 +4,8 @@ export interface Profile {
   role: "student" | "admin";
   weekly_target: number;
   rank_key: string | null;
+  grade: 1 | 2 | 3 | null;
+  current_unit: string | null;
   onboarded: boolean;
   hidden_from_ranking: boolean;
   show_bo: boolean;
@@ -13,6 +15,8 @@ export interface Profile {
 export interface Word {
   id: string;
   unit_id: string;
+  lesson_id: string | null;
+  sort: number;
   term: string;
   pos: string;
   meaning_ar: string;
@@ -28,7 +32,18 @@ export interface Word {
 
 export interface Unit {
   id: string;
-  level: "A1" | "A2" | "B1";
+  track: "curriculum" | "remedial";
+  grade: 1 | 2 | 3 | null;
+  term: 1 | 2 | null;
+  level: "A1" | "A2" | "B1" | null;
+  title_ar: string;
+  title_en: string;
+  sort: number;
+}
+
+export interface Lesson {
+  id: string;
+  unit_id: string;
   title_ar: string;
   title_en: string;
   sort: number;

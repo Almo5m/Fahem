@@ -3,8 +3,9 @@
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { MoonIcon, SunIcon } from "@/components/ui/icons";
+import { GRADES } from "@/features/curriculum/curriculum";
 import { clampTarget, MAX_TARGET, MIN_TARGET } from "@/features/plan/weekly-plan";
-import { deleteAccountAction, removeParentPhoneAction, setBoVisibleAction, updateNameAction, updateTargetAction } from "@/features/profile/actions";
+import { deleteAccountAction, updateGradeAction, removeParentPhoneAction, setBoVisibleAction, updateNameAction, updateTargetAction } from "@/features/profile/actions";
 
 const DELETE_PHRASE = "احذف حسابي";
 
@@ -15,13 +16,14 @@ function readTheme(): "light" | "dark" {
 }
 
 interface SettingsProps {
+  grade: number | null;
   name: string;
   target: number;
   showBo: boolean;
   hasParentPhone: boolean;
 }
 
-export function Settings({ name, target, showBo, hasParentPhone }: SettingsProps) {
+export function Settings({ grade, name, target, showBo, hasParentPhone }: SettingsProps) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [nameValue, setNameValue] = useState(name);
   const [targetValue, setTargetValue] = useState(String(target));
@@ -77,8 +79,31 @@ export function Settings({ name, target, showBo, hasParentPhone }: SettingsProps
       </section>
 
       <section className="card space-y-3 p-4">
+        <label htmlFor="grade" className="block font-black">
+          صفك الدراسي
+        </label>
+        <select
+          id="grade"
+          defaultValue={grade ?? ""}
+          disabled={pending}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            if (window.confirm("لو غيّرت الصف هتظهر لك كلمات المنهج بتاعته وترتيب صفه. تكمّل؟")) run(() => updateGradeAction(next), "اتغيّر الصف");
+            else event.target.value = String(grade ?? "");
+          }}
+          className="min-h-12 w-full rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)] px-4"
+        >
+          {GRADES.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </section>
+
+      <section className="card space-y-3 p-4">
         <label htmlFor="target" className="block font-black">
-          كلمات الأسبوع
+          هدف الكلمات في الأسبوع (اختياري)
         </label>
         <div className="flex gap-2">
           <input

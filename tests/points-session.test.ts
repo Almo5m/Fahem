@@ -76,25 +76,25 @@ describe("session composition", () => {
     expect(composeSession({ dueWords: [], newWords: fresh, newQuota: -3 }).learn).toEqual([]);
   });
 
-  it("picks distractors that exclude the answer, prefer the same level and never repeat", () => {
+  it("picks distractors that exclude the answer, prefer the same group and never repeat", () => {
     const pool = [
-      ...Array.from({ length: 6 }, (_, index) => ({ id: `a${index}`, level: "A1" })),
-      ...Array.from({ length: 3 }, (_, index) => ({ id: `b${index}`, level: "B1" })),
+      ...Array.from({ length: 6 }, (_, index) => ({ id: `a${index}`, group: "A1" })),
+      ...Array.from({ length: 3 }, (_, index) => ({ id: `b${index}`, group: "B1" })),
     ];
     const target = pool[0];
     const options = pickDistractors(target, pool, seededRandom(5));
     expect(options).toHaveLength(3);
     expect(options.some((word) => word.id === target.id)).toBe(false);
-    expect(options.every((word) => word.level === "A1")).toBe(true);
+    expect(options.every((word) => word.group === "A1")).toBe(true);
     expect(new Set(options.map((word) => word.id)).size).toBe(3);
   });
 
-  it("falls back to other levels when the level is small", () => {
+  it("falls back to other groups when the group is small", () => {
     const pool = [
-      { id: "a0", level: "A1" },
-      { id: "b0", level: "B1" },
-      { id: "b1", level: "B1" },
-      { id: "b2", level: "B1" },
+      { id: "a0", group: "A1" },
+      { id: "b0", group: "B1" },
+      { id: "b1", group: "B1" },
+      { id: "b2", group: "B1" },
     ];
     expect(pickDistractors(pool[0], pool, seededRandom(1))).toHaveLength(3);
     expect(pickDistractors(pool[0], [pool[0]], seededRandom(1))).toEqual([]);

@@ -23,8 +23,8 @@ export function PlanPicker({ suggested, current }: { suggested: number; current:
   return (
     <main className="rise space-y-6">
       <header className="space-y-2">
-        <h1 className="text-3xl font-black">كام كلمة في الأسبوع؟</h1>
-        <p className="text-[var(--ink-soft)]">بنوزعهم على 6 أيام، والجمعة إجازة. تقدر تغيّر ده في أي وقت.</p>
+        <h1 className="text-3xl font-black">هدفك الأسبوعي</h1>
+        <p className="text-[var(--ink-soft)]">اختياري. بنوزع الكلمات على 6 أيام والجمعة إجازة، وتقدر تغيّره في أي وقت.</p>
       </header>
 
       <ul className="grid grid-cols-2 gap-3">
@@ -71,7 +71,7 @@ export function PlanPicker({ suggested, current }: { suggested: number; current:
       {target > HIGH_LOAD ? <p className="text-sm font-semibold text-[var(--warn)]">الرقم ده عالي. لو حسّيت إنه تقيل قلّله، الاستمرار أهم من السرعة.</p> : null}
 
       <Button block loading={pending} onClick={() => startTransition(() => savePlanAction(target))}>
-        {current === null ? "ابدأ" : "احفظ"}
+        احفظ
       </Button>
     </main>
   );

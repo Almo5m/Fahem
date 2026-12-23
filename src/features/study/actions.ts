@@ -9,6 +9,7 @@ import { applyReview, initialState, isDue, type SrsState } from "@/features/srs/
 import { buildQuiz } from "@/features/study/data";
 import type { PromptItem } from "@/features/study/prompts";
 import { actionUser } from "@/lib/session";
+import { allow } from "@/lib/rate-limit";
 import { adminClient } from "@/lib/supabase/admin";
 import type { UserWordRow, Word } from "@/lib/types";
 
@@ -69,8 +70,15 @@ async function bumpStudyDay(db: SupabaseClient, userId: string, day: string, cha
   );
 }
 
+/** A student can only study and score on curriculum words of their own grade. */
+async function assertWordInGrade(db: SupabaseClient, unitId: string, grade: number | null): Promise<void> {
+  const { data } = await db.from("units").select("id").eq("id", unitId).eq("track", "curriculum").eq("grade", grade ?? -1).maybeSingle();
+  if (!data) throw new Error("WORD_NOT_FOUND");
+}
+
 export async function answerAction(input: unknown): Promise<AnswerResult> {
   const profile = await actionUser();
+  if (!allow(`answer:${profile.id}`, 90, 60_000)) throw new Error("TOO_MANY_REQUESTS");
   const { wordId, kind, phase, answer } = answerSchema.parse(input);
   const db = adminClient();
   const now = new Date();
@@ -79,6 +87,7 @@ export async function answerAction(input: unknown): Promise<AnswerResult> {
   const { data: wordRow } = await db.from("words").select("*").eq("id", wordId).eq("status", "published").maybeSingle();
   if (!wordRow) throw new Error("WORD_NOT_FOUND");
   const word = wordRow as Word;
+  await assertWordInGrade(db, word.unit_id, profile.grade);
   const verdict = verdictFor(kind, answer, word);
 
   const { data: priorRows } = await db.from("attempts").select("kind").eq("user_id", profile.id).eq("word_id", wordId).eq("day", today);
@@ -138,8 +147,9 @@ export async function learnWordAction(wordId: string): Promise<{ ok: true }> {
   const { data: existing } = await db.from("user_words").select("word_id").eq("user_id", profile.id).eq("word_id", id).maybeSingle();
   if (existing) return { ok: true };
 
-  const { data: word } = await db.from("words").select("id").eq("id", id).eq("status", "published").maybeSingle();
+  const { data: word } = await db.from("words").select("id, unit_id").eq("id", id).eq("status", "published").maybeSingle();
   if (!word) throw new Error("WORD_NOT_FOUND");
+  await assertWordInGrade(db, word.unit_id, profile.grade);
 
   const { data: day } = await db.from("study_days").select("new_words").eq("user_id", profile.id).eq("day", today).maybeSingle();
   if (remainingNewWords(profile.weekly_target, today, day?.new_words ?? 0) <= 0) throw new Error("QUOTA_REACHED");

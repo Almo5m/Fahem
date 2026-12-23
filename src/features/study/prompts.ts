@@ -6,7 +6,7 @@ export interface PromptWord {
   term: string;
   pos: string;
   meaning_ar: string;
-  level: string;
+  group: string;
 }
 
 /** What the browser receives. It never contains the answer to a typed question. */
@@ -36,11 +36,11 @@ function meaningKeys(meaning: string): Set<string> {
 export function usableDistractors(target: PromptWord, pool: PromptWord[], random: () => number, count = 3): PromptWord[] {
   const targetKeys = meaningKeys(target.meaning_ar);
   const seen = new Set<string>([...targetKeys]);
-  const sameLevel = shuffled(pool.filter((word) => word.level === target.level && word.id !== target.id), random);
-  const otherLevel = shuffled(pool.filter((word) => word.level !== target.level && word.id !== target.id), random);
+  const sameGroup = shuffled(pool.filter((word) => word.group === target.group && word.id !== target.id), random);
+  const otherGroup = shuffled(pool.filter((word) => word.group !== target.group && word.id !== target.id), random);
 
   const chosen: PromptWord[] = [];
-  for (const candidate of [...sameLevel, ...otherLevel]) {
+  for (const candidate of [...sameGroup, ...otherGroup]) {
     if (chosen.length === count) break;
     const keys = [...meaningKeys(candidate.meaning_ar)];
     if (keys.length === 0 || keys.some((key) => seen.has(key))) continue;

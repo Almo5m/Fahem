@@ -60,7 +60,7 @@ for (const row of rows) {
 const lines = ["-- Built by scripts/build-seed.mjs. Every word is a draft until published from the admin dashboard.", "begin;"];
 for (const [id, unit] of units) {
   lines.push(
-    `insert into public.units (id, level, title_ar, title_en, sort) values (${quote(id)}, ${quote(unit.level)}, ${quote(unit.titleAr)}, ${quote(unit.titleEn)}, ${unit.sort}) on conflict (id) do nothing;`,
+    `insert into public.units (id, track, level, title_ar, title_en, sort) values (${quote(id)}, 'remedial', ${quote(unit.level)}, ${quote(unit.titleAr)}, ${quote(unit.titleEn)}, ${unit.sort}) on conflict (id) do nothing;`,
   );
 }
 for (let start = 0; start < words.length; start += 200) {

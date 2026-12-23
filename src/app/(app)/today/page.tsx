@@ -80,6 +80,14 @@ export default async function TodayPage() {
           </h2>
           {!nothingLeft ? <p className="text-sm text-[var(--ink-soft)]">حوالي {estimateMinutes(dashboard.dueCount, newToday)} دقيقة</p> : null}
         </div>
+        {dashboard.nextUnit ? (
+          <Link href="/curriculum" className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-[var(--surface-strong)] px-4 py-2 text-sm">
+            <span className="font-bold text-[var(--ink-soft)]">وصلت في</span>
+            <span className="font-black text-[var(--primary)]">{dashboard.nextUnit.title_ar}</span>
+          </Link>
+        ) : (
+          <p className="rounded-2xl bg-[var(--primary-soft)] px-4 py-3 text-sm font-bold text-[var(--ink-soft)]">لسه مفيش كلمات منشورة لصفك. هتظهر هنا أول ما تنزل.</p>
+        )}
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-[var(--primary-soft)] px-4 py-3">
             <dt className="text-sm text-[var(--ink-soft)]">مراجعة</dt>

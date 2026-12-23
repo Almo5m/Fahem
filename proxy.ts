@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PREFIXES = ["/login", "/auth", "/privacy", "/terms", "/setup", "/manifest.webmanifest", "/sw.js", "/icons"];
+const PUBLIC_PREFIXES = ["/login", "/forgot", "/auth", "/privacy", "/terms", "/setup", "/manifest.webmanifest", "/sw.js", "/icons"];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

@@ -14,6 +14,8 @@ create table if not exists public.profiles (
   role text not null default 'student' check (role in ('student', 'admin')),
   weekly_target integer not null default 100 check (weekly_target between 10 and 700),
   rank_key text check (rank_key in ('beginner', 'striver', 'fahem', 'skilled', 'expert')),
+  grade smallint check (grade in (1, 2, 3)),
+  current_unit text,
   onboarded boolean not null default false,
   hidden_from_ranking boolean not null default false,
   show_bo boolean not null default true,
@@ -55,15 +57,34 @@ $$;
 -- ---------------------------------------------------------------- content
 create table if not exists public.units (
   id text primary key,
-  level text not null check (level in ('A1', 'A2', 'B1')),
+  track text not null default 'curriculum' check (track in ('curriculum', 'remedial')),
+  grade smallint check (grade in (1, 2, 3)),
+  term smallint check (term in (1, 2)),
+  level text check (level in ('A1', 'A2', 'B1')),
   title_ar text not null,
   title_en text not null,
+  sort integer not null default 0,
+  -- A curriculum unit belongs to a grade and a term. A remedial unit belongs to a level.
+  check ((track = 'curriculum' and grade is not null and term is not null) or (track = 'remedial' and level is not null))
+);
+
+alter table public.profiles drop constraint if exists profiles_current_unit_fkey;
+alter table public.profiles add constraint profiles_current_unit_fkey foreign key (current_unit) references public.units (id) on delete set null;
+
+create table if not exists public.lessons (
+  id text primary key,
+  unit_id text not null references public.units (id) on delete cascade,
+  title_ar text not null,
+  title_en text not null default '',
   sort integer not null default 0
 );
+create index if not exists lessons_unit_idx on public.lessons (unit_id);
 
 create table if not exists public.words (
   id uuid primary key default gen_random_uuid(),
   unit_id text not null references public.units (id) on delete cascade,
+  lesson_id text references public.lessons (id) on delete set null,
+  sort integer not null default 0,
   term text not null check (char_length(term) between 1 and 80),
   pos text not null default 'noun',
   meaning_ar text not null check (char_length(meaning_ar) between 1 and 200),
@@ -150,6 +171,7 @@ create table if not exists public.parent_contacts (
 alter table public.profiles enable row level security;
 alter table public.units enable row level security;
 alter table public.words enable row level security;
+alter table public.lessons enable row level security;
 alter table public.user_words enable row level security;
 alter table public.study_days enable row level security;
 alter table public.attempts enable row level security;
@@ -161,12 +183,34 @@ drop policy if exists profiles_read on public.profiles;
 create policy profiles_read on public.profiles for select to authenticated
   using (id = auth.uid() or public.is_admin());
 
+create or replace function public.my_grade()
+returns smallint
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select grade from public.profiles where id = auth.uid();
+$$;
+
+drop policy if exists lessons_read on public.lessons;
+create policy lessons_read on public.lessons for select to authenticated using (true);
+
 drop policy if exists units_read on public.units;
 create policy units_read on public.units for select to authenticated using (true);
 
 drop policy if exists words_read on public.words;
 create policy words_read on public.words for select to authenticated
-  using (status = 'published' or public.is_admin());
+  using (
+    public.is_admin()
+    or (
+      status = 'published'
+      and exists (
+        select 1 from public.units u
+        where u.id = words.unit_id and u.track = 'curriculum' and u.grade = public.my_grade()
+      )
+    )
+  );
 
 drop policy if exists user_words_read on public.user_words;
 create policy user_words_read on public.user_words for select to authenticated
@@ -203,6 +247,7 @@ grant all on all sequences in schema public to service_role;
 grant execute on all functions in schema public to service_role;
 
 -- ---------------------------------------------------------------- leaderboard
+-- Each student only sees the ranking of their own grade.
 -- period: 'week' (Saturday to Friday, Cairo time) or 'all'.
 create or replace function public.leaderboard(p_period text default 'week')
 returns table (place bigint, display_name text, points bigint, mastered bigint, is_me boolean)
@@ -235,6 +280,7 @@ as $$
     from totals t
     join public.profiles p on p.id = t.user_id
     where p.role = 'student' and not p.hidden_from_ranking and t.points > 0
+      and p.grade is not null and p.grade = (select grade from public.profiles where id = auth.uid())
   )
   select r.place, r.display_name, r.points, r.mastered, (r.id = auth.uid()) as is_me
   from ranked r

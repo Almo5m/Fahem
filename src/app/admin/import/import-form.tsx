@@ -5,10 +5,20 @@ import { Button } from "@/components/ui/button";
 import { importWordsAction, type ImportState } from "../actions";
 
 const EXAMPLE = `{
-  "unit_id": "b1-05",
-  "unit": { "level": "B1", "title_ar": "السفر", "title_en": "Travel", "sort": 95 },
+  "unit_id": "g3-t1-u1",
+  "unit": {
+    "grade": 3,
+    "term": 1,
+    "title_ar": "الوحدة الأولى",
+    "title_en": "Unit 1",
+    "sort": 1,
+    "lessons": [
+      { "id": "g3-t1-u1-l1", "title_ar": "الدرس الأول", "title_en": "Lesson 1" }
+    ]
+  },
   "words": [
     {
+      "lesson": "g3-t1-u1-l1",
       "term": "luggage",
       "pos": "noun",
       "meaning_ar": "شنطة السفر",
@@ -38,6 +48,10 @@ export function ImportForm() {
         aria-label="JSON الكلمات"
         className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface-strong)] p-3 font-mono text-sm"
       />
+      <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+        <input type="checkbox" name="update" className="size-5 accent-[var(--primary)]" />
+        حدّث الكلمات الموجودة بدل ما أتخطاها (الحالة بتفضل زي ما هي)
+      </label>
       {state.errors ? (
         <ul role="alert" className="list-disc space-y-1 rounded-2xl bg-[var(--bad-soft)] px-8 py-3 text-sm font-bold text-[var(--bad)]">
           {state.errors.map((error) => (

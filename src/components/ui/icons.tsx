@@ -119,3 +119,11 @@ export const SparkIcon = (props: IconProps) => (
     <path d="M12 4v4M12 16v4M4 12h4M16 12h4M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2" />
   </Base>
 );
+
+export const BookIcon = (props: IconProps) => (
+  <Base {...props}>
+    <path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18v14H6.5A1.5 1.5 0 0 0 5 19.5z" />
+    <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H18v-3" />
+    <path d="M9 8h5" />
+  </Base>
+);

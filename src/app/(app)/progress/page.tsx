@@ -4,6 +4,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { rankByKey } from "@/features/placement/ranks";
 import { fetchAll, getDashboard, loadCatalog, loadUserWords } from "@/features/study/data";
 import { cairoDate, shiftDate } from "@/features/plan/weekly-plan";
+import { REMEDIAL_TRACK } from "@/lib/features";
 import { requireOnboarded } from "@/lib/session";
 import { createUserClient } from "@/lib/supabase/server";
 
@@ -22,7 +23,7 @@ export default async function ProgressPage() {
   const [dashboard, userWords, catalog, attempts, placement] = await Promise.all([
     getDashboard(db, profile, now),
     loadUserWords(db, profile.id),
-    loadCatalog(db),
+    loadCatalog(db, profile.grade),
     fetchAll<{ correct: boolean; day: string }>((from, to) => db.from("attempts").select("correct, day").eq("user_id", profile.id).gte("day", since).order("id").range(from, to)),
     db.from("placement_results").select("percent, rank_key, created_at").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(1),
   ]);
@@ -109,6 +110,7 @@ export default async function ProgressPage() {
         </section>
       ) : null}
 
+      {REMEDIAL_TRACK ? (
       <section className="card space-y-2 p-4">
         <h2 className="font-black">مستواك</h2>
         {rank ? (
@@ -127,6 +129,7 @@ export default async function ProgressPage() {
           <p className="text-sm text-[var(--ink-soft)]">تقدر تعيد الاختبار كل 4 أسابيع.</p>
         )}
       </section>
+      ) : null}
     </main>
   );
 }

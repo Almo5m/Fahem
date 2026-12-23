@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { parseGrade } from "@/features/curriculum/curriculum";
 import { clampTarget } from "@/features/plan/weekly-plan";
 import { normalizePhone } from "@/lib/phone";
 import { actionUser } from "@/lib/session";
@@ -19,6 +20,9 @@ export async function saveStartAction(_previous: StartFormState, formData: FormD
   const name = nameSchema.safeParse(formData.get("name"));
   if (!name.success) return { error: name.error.issues[0].message };
 
+  const grade = parseGrade(formData.get("grade"));
+  if (!grade) return { error: "اختار صفك الدراسي." };
+
   const db = adminClient();
   const rawPhone = String(formData.get("parentPhone") ?? "").trim();
   if (rawPhone) {
@@ -33,20 +37,32 @@ export async function saveStartAction(_previous: StartFormState, formData: FormD
     }
   }
 
-  const { error } = await db.from("profiles").update({ display_name: name.data }).eq("id", profile.id);
+  const { error } = await db.from("profiles").update({ display_name: name.data, grade, onboarded: true }).eq("id", profile.id);
   if (error) {
     console.error("profiles update failed:", error.message);
     return { error: "معرفناش نحفظ اسمك. جرّب تاني." };
   }
-  redirect("/level-test");
+  revalidatePath("/", "layout");
+  redirect("/today");
 }
 
 export async function savePlanAction(target: number): Promise<void> {
   const profile = await actionUser();
   const weeklyTarget = clampTarget(Number(target));
-  await adminClient().from("profiles").update({ weekly_target: weeklyTarget, onboarded: true }).eq("id", profile.id);
+  await adminClient().from("profiles").update({ weekly_target: weeklyTarget }).eq("id", profile.id);
   revalidatePath("/", "layout");
   redirect("/today");
+}
+
+export async function updateGradeAction(value: number): Promise<{ error?: string }> {
+  const profile = await actionUser();
+  const grade = parseGrade(value);
+  if (!grade) return { error: "الصف مش مظبوط." };
+  if (grade === profile.grade) return {};
+  // The unit chosen in the old grade means nothing in the new one. Progress on learned words is kept.
+  await adminClient().from("profiles").update({ grade, current_unit: null }).eq("id", profile.id);
+  revalidatePath("/", "layout");
+  return {};
 }
 
 export async function updateNameAction(name: string): Promise<{ error?: string }> {

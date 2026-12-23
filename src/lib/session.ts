@@ -33,7 +33,7 @@ export async function requireProfile(): Promise<Profile> {
 /** For pages inside the app: the student must have finished the first-run flow. */
 export async function requireOnboarded(): Promise<Profile> {
   const profile = await requireProfile();
-  if (!profile.onboarded) redirect("/start");
+  if (!profile.onboarded || profile.grade === null) redirect("/start");
   return profile;
 }
 

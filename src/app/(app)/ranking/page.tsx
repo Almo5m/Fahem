@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { gradeLabel } from "@/features/curriculum/curriculum";
 import { requireOnboarded } from "@/lib/session";
 import { createUserClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,7 @@ interface Row {
 const TOP = 50;
 
 export default async function RankingPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
-  await requireOnboarded();
+  const profile = await requireOnboarded();
   const { period: requested } = await searchParams;
   const period = requested === "all" ? "all" : "week";
   const db = await createUserClient();
@@ -26,7 +27,10 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="space-y-5">
-      <h1 className="text-3xl font-black">الترتيب</h1>
+      <header className="space-y-1">
+        <h1 className="text-3xl font-black">الترتيب</h1>
+        <p className="text-sm font-semibold text-[var(--ink-soft)]">{gradeLabel(profile.grade)}</p>
+      </header>
       <nav aria-label="الفترة" className="grid grid-cols-2 gap-2 rounded-full bg-[var(--primary-soft)] p-1">
         {[
           { key: "week", label: "الأسبوع ده" },

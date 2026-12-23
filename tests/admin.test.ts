@@ -74,3 +74,36 @@ describe("import enrichment fields", () => {
     expect(checkImport(JSON.stringify({ unit_id: "b1-05", words: [{ term: "a", meaning_ar: "ب", extra_examples: extra }] })).ok).toBe(false);
   });
 });
+
+describe("curriculum import", () => {
+  const unit = { grade: 3, term: 1, title_ar: "الوحدة الأولى", title_en: "Unit 1", sort: 1, lessons: [{ id: "g3-t1-u1-l1", title_ar: "الدرس الأول" }] };
+  const word = { term: "luggage", meaning_ar: "شنطة", lesson: "g3-t1-u1-l1" };
+
+  it("accepts a unit with grade, term, lessons and lesson links", () => {
+    const result = checkImport(JSON.stringify({ unit_id: "g3-t1-u1", unit, words: [word] }));
+    expect(result.ok).toBe(true);
+    expect(result.value?.unit?.lessons?.[0].title_en).toBe("");
+    expect(result.value?.words[0].lesson).toBe("g3-t1-u1-l1");
+  });
+  it("defaults a word's lesson to none", () => {
+    expect(checkImport(JSON.stringify({ unit_id: "g3-t1-u1", unit, words: [{ term: "a", meaning_ar: "ب" }] })).value?.words[0].lesson).toBeNull();
+  });
+  it("rejects mixing curriculum and level, or neither", () => {
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit: { ...unit, level: "A1" }, words: [word] })).ok).toBe(false);
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit: { title_ar: "a", title_en: "b" }, words: [word] })).ok).toBe(false);
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit: { ...unit, term: undefined }, words: [word] })).ok).toBe(false);
+  });
+  it("rejects grade 4, term 3 and bad ids", () => {
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit: { ...unit, grade: 4 }, words: [word] })).ok).toBe(false);
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit: { ...unit, term: 3 }, words: [word] })).ok).toBe(false);
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit: { ...unit, lessons: [{ id: "Bad Id", title_ar: "a" }] }, words: [word] })).ok).toBe(false);
+  });
+  it("rejects a word pointing at a lesson the file does not define, and duplicate lessons", () => {
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit, words: [{ ...word, lesson: "other-lesson" }] })).ok).toBe(false);
+    const twice = { ...unit, lessons: [unit.lessons[0], unit.lessons[0]] };
+    expect(checkImport(JSON.stringify({ unit_id: "x1", unit: twice, words: [word] })).ok).toBe(false);
+  });
+  it("still accepts a remedial unit with a level", () => {
+    expect(checkImport(JSON.stringify({ unit_id: "a1-99", unit: { level: "A1", title_ar: "a", title_en: "b" }, words: [{ term: "a", meaning_ar: "ب" }] })).ok).toBe(true);
+  });
+});

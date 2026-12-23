@@ -15,3 +15,4 @@
 
 ## Open defaults (change if you want)
 Font Cairo, Western digits, parent report free, Bo uses scripted lines in the free plan, phone login deferred.
+| 11 | Rate limiting is in memory per server instance (best-effort) | Supabase limits auth too. Move to a shared store if abuse appears |

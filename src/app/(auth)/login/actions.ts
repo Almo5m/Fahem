@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { allow } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/env";
 import { safeNext } from "@/lib/safe-next";
 import { createUserClient } from "@/lib/supabase/server";
@@ -22,6 +23,7 @@ export async function signInAction(_previous: AuthFormState, formData: FormData)
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
+  if (!allow(`signin:${parsed.data.email}`, 8, 10 * 60_000)) return { error: "محاولات كتير. استنى 10 دقايق وجرّب تاني." };
   const supabase = await createUserClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
@@ -52,6 +54,28 @@ export async function signUpAction(_previous: AuthFormState, formData: FormData)
   }
   if (data.session) redirect("/");
   return { notice: "بعتنالك رسالة على الإيميل. افتحها واضغط على الرابط عشان تفعّل حسابك، وبعدين سجّل دخول." };
+}
+
+export async function forgotPasswordAction(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = emailSchema.safeParse(formData.get("email"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!allow(`reset:${parsed.data}`, 3, 15 * 60_000)) return { error: "طلبت رابط كذا مرة. استنى شوية وجرّب تاني." };
+  const supabase = await createUserClient();
+  await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${siteUrl()}/auth/callback?next=/reset-password` });
+  // The same answer whether or not the email has an account, so nobody can probe which emails are registered.
+  return { notice: "لو الإيميل ده عنده حساب، بعتنالك رسالة فيها رابط تغيير كلمة السر. افتحها من نفس المتصفح." };
+}
+
+export async function resetPasswordAction(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const password = passwordSchema.safeParse(formData.get("password"));
+  if (!password.success) return { error: password.error.issues[0].message };
+  if (formData.get("confirm") !== password.data) return { error: "كلمتين السر مش زي بعض." };
+  const supabase = await createUserClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: "الرابط انتهى. اطلب رابط جديد من صفحة نسيت كلمة السر." };
+  const { error } = await supabase.auth.updateUser({ password: password.data });
+  if (error) return { error: "معرفناش نغيّر كلمة السر. جرّب تاني أو اطلب رابط جديد." };
+  redirect("/");
 }
 
 export async function signOutAction(): Promise<void> {

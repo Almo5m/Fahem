@@ -1,10 +1,10 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hashSeed, seededRandom, type Level } from "@/features/placement/placement";
+import { orderCurriculumWords } from "@/features/curriculum/curriculum";
+import { hashSeed, seededRandom } from "@/features/placement/placement";
 import { cairoDate, quotaForDate, remainingNewWords, shiftDate, weekStart } from "@/features/plan/weekly-plan";
 import { computeStreak } from "@/features/points/points";
 import { composeSession, quizExercise, reviewExercise } from "@/features/session/compose";
-import { orderNewWords } from "@/features/study/new-words";
 import { buildPrompt, type PromptItem, type PromptWord } from "@/features/study/prompts";
 import type { Profile, UserWordRow, Word } from "@/lib/types";
 
@@ -23,21 +23,64 @@ export async function fetchAll<T>(page: (from: number, to: number) => PromiseLik
 
 export interface CatalogWord extends PromptWord {
   unit_id: string;
-  unitSort: number;
-  level: Level;
+  lessonId: string | null;
+  lessonSort: number;
+  wordSort: number;
 }
 
-/** Every published word with its unit's level and order. Paged because the API returns 1000 rows at most. */
-export async function loadCatalog(db: SupabaseClient): Promise<CatalogWord[]> {
-  const units = await fetchAll<{ id: string; level: Level; sort: number }>((from, to) => db.from("units").select("id, level, sort").order("id").range(from, to));
-  const unitInfo = new Map(units.map((unit) => [unit.id, unit]));
-  const words = await fetchAll<{ id: string; unit_id: string; term: string; pos: string; meaning_ar: string }>((from, to) =>
-    db.from("words").select("id, unit_id, term, pos, meaning_ar").eq("status", "published").order("id").range(from, to),
+export interface CurriculumUnit {
+  id: string;
+  term: 1 | 2;
+  sort: number;
+  title_ar: string;
+  title_en: string;
+}
+
+export interface CurriculumLesson {
+  id: string;
+  unit_id: string;
+  title_ar: string;
+  sort: number;
+}
+
+export interface Curriculum {
+  units: CurriculumUnit[];
+  lessons: CurriculumLesson[];
+  words: CatalogWord[];
+}
+
+/** The published words of one grade with their unit and lesson order. Paged because the API returns 1000 rows at most. */
+export async function loadCurriculum(db: SupabaseClient, grade: number | null): Promise<Curriculum> {
+  if (!grade) return { units: [], lessons: [], words: [] };
+  const units = await fetchAll<CurriculumUnit>((from, to) =>
+    db.from("units").select("id, term, sort, title_ar, title_en").eq("track", "curriculum").eq("grade", grade).order("id").range(from, to),
   );
-  return words.flatMap((word) => {
-    const unit = unitInfo.get(word.unit_id);
-    return unit ? [{ ...word, level: unit.level, unitSort: unit.sort }] : [];
-  });
+  const unitIds = new Set(units.map((unit) => unit.id));
+  const lessons = (
+    await fetchAll<CurriculumLesson>((from, to) => db.from("lessons").select("id, unit_id, title_ar, sort").order("id").range(from, to))
+  ).filter((lesson) => unitIds.has(lesson.unit_id));
+  const lessonSort = new Map(lessons.map((lesson) => [lesson.id, lesson.sort]));
+  const rows = await fetchAll<{ id: string; unit_id: string; lesson_id: string | null; sort: number; term: string; pos: string; meaning_ar: string }>((from, to) =>
+    db.from("words").select("id, unit_id, lesson_id, sort, term, pos, meaning_ar").eq("status", "published").order("id").range(from, to),
+  );
+  const words = rows
+    .filter((row) => unitIds.has(row.unit_id))
+    .map((row) => ({
+      id: row.id,
+      unit_id: row.unit_id,
+      term: row.term,
+      pos: row.pos,
+      meaning_ar: row.meaning_ar,
+      group: row.unit_id,
+      lessonId: row.lesson_id,
+      lessonSort: row.lesson_id ? (lessonSort.get(row.lesson_id) ?? 0) : 0,
+      wordSort: row.sort,
+    }));
+  return { units, lessons, words };
+}
+
+export async function loadCatalog(db: SupabaseClient, grade: number | null): Promise<CatalogWord[]> {
+  return (await loadCurriculum(db, grade)).words;
 }
 
 export async function loadUserWords(db: SupabaseClient, userId: string): Promise<UserWordRow[]> {
@@ -68,6 +111,7 @@ export interface Dashboard {
   quota: number;
   remainingNew: number;
   availableNew: number;
+  nextUnit: { id: string; title_ar: string; term: number } | null;
   streak: number;
   weekDays: WeekDay[];
   weekLearned: number;
@@ -83,9 +127,9 @@ export async function getDashboard(db: SupabaseClient, profile: Profile, now = n
   const today = cairoDate(now);
   const start = weekStart(today);
 
-  const [userWords, catalog, studyDays, points] = await Promise.all([
+  const [userWords, curriculum, studyDays, points] = await Promise.all([
     loadUserWords(db, profile.id),
-    loadCatalog(db),
+    loadCurriculum(db, profile.grade),
     fetchAll<{ day: string; new_words: number; reviews: number }>((from, to) =>
       db.from("study_days").select("day, new_words, reviews").eq("user_id", profile.id).gte("day", shiftDate(today, -400)).order("day").range(from, to),
     ),
@@ -94,7 +138,14 @@ export async function getDashboard(db: SupabaseClient, profile: Profile, now = n
     ),
   ]);
 
+  const catalog = curriculum.words;
   const learnedIds = new Set(userWords.map((row) => row.word_id));
+  const nextWord = orderCurriculumWords(
+    catalog.filter((word) => !learnedIds.has(word.id)),
+    curriculum.units,
+    profile.current_unit,
+  )[0];
+  const nextUnit = nextWord ? curriculum.units.find((unit) => unit.id === nextWord.unit_id) : undefined;
   const studyByDay = new Map(studyDays.map((row) => [row.day, row]));
   const learnedToday = studyByDay.get(today)?.new_words ?? 0;
   const quota = quotaForDate(profile.weekly_target, today);
@@ -121,6 +172,7 @@ export async function getDashboard(db: SupabaseClient, profile: Profile, now = n
     quota,
     remainingNew: remainingNewWords(profile.weekly_target, today, learnedToday),
     availableNew: catalog.filter((word) => !learnedIds.has(word.id)).length,
+    nextUnit: nextUnit ? { id: nextUnit.id, title_ar: nextUnit.title_ar, term: nextUnit.term } : null,
     streak: computeStreak(activeDays, today),
     weekDays,
     weekLearned: weekDays.reduce((sum, day) => sum + day.learned, 0),
@@ -154,7 +206,8 @@ export interface SessionPayload {
 
 export async function buildSession(db: SupabaseClient, profile: Profile, now = new Date()): Promise<SessionPayload> {
   const today = cairoDate(now);
-  const [catalog, userWords] = await Promise.all([loadCatalog(db), loadUserWords(db, profile.id)]);
+  const [curriculum, userWords] = await Promise.all([loadCurriculum(db, profile.grade), loadUserWords(db, profile.id)]);
+  const catalog = curriculum.words;
   const random = seededRandom(hashSeed(`${profile.id}:${today}`));
   const byId = new Map(catalog.map((word) => [word.id, word]));
   const learnedIds = new Set(userWords.map((row) => row.word_id));
@@ -165,9 +218,10 @@ export async function buildSession(db: SupabaseClient, profile: Profile, now = n
     db.from("study_days").select("day, new_words").eq("user_id", profile.id).eq("day", today).range(from, to),
   ))[0]?.new_words ?? 0;
 
-  const newCandidates = orderNewWords(
+  const newCandidates = orderCurriculumWords(
     catalog.filter((word) => !learnedIds.has(word.id)),
-    profile.rank_key,
+    curriculum.units,
+    profile.current_unit,
   );
   const { reviews, learn } = composeSession({
     dueWords: dueRows,
@@ -204,7 +258,7 @@ export async function buildSession(db: SupabaseClient, profile: Profile, now = n
 export async function buildQuiz(db: SupabaseClient, profile: Profile, now = new Date()): Promise<PromptItem[]> {
   const today = cairoDate(now);
   const [catalog, userWords, attempts] = await Promise.all([
-    loadCatalog(db),
+    loadCatalog(db, profile.grade),
     loadUserWords(db, profile.id),
     fetchAll<{ word_id: string; kind: string }>((from, to) => db.from("attempts").select("word_id, kind").eq("user_id", profile.id).eq("day", today).order("id").range(from, to)),
   ]);

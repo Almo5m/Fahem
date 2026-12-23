@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { setHiddenAction } from "../actions";
 
@@ -8,12 +9,13 @@ const small = "min-h-11 rounded-full bg-[var(--primary-soft)] px-4 text-sm font-
 interface StudentRowProps {
   id: string;
   name: string;
+  grade: string;
   phone: string | null;
   hidden: boolean;
   report: string;
 }
 
-export function StudentRow({ id, name, phone, hidden, report }: StudentRowProps) {
+export function StudentRow({ id, name, grade, phone, hidden, report }: StudentRowProps) {
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
   const [isHidden, setIsHidden] = useState(hidden);
   const [pending, start] = useTransition();
@@ -30,7 +32,10 @@ export function StudentRow({ id, name, phone, hidden, report }: StudentRowProps)
   return (
     <li className="card space-y-3 p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-black">{name}</p>
+        <Link href={`/admin/students/${id}`} className="flex min-h-11 items-center font-black text-[var(--primary)]">
+          {name}
+        </Link>
+        {grade ? <span className="text-xs font-bold text-[var(--ink-soft)]">{grade}</span> : null}
         {phone ? (
           <a href={`https://wa.me/${phone.replace(/^\+/, "")}`} dir="ltr" target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-[var(--primary)]">
             {phone}

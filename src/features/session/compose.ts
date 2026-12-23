@@ -40,15 +40,15 @@ function shuffled<T>(items: T[], random: () => number): T[] {
   return copy;
 }
 
-/** Wrong options for multiple choice: same level when possible, never the answer itself, no repeats. */
-export function pickDistractors<T extends { id: string; level: string }>(
+/** Wrong options for multiple choice: same unit when possible, never the answer itself, no repeats. */
+export function pickDistractors<T extends { id: string; group: string }>(
   target: T,
   pool: T[],
   random: () => number,
   count = 3,
 ): T[] {
   const others = pool.filter((word) => word.id !== target.id);
-  const sameLevel = others.filter((word) => word.level === target.level);
-  const rest = others.filter((word) => word.level !== target.level);
-  return [...shuffled(sameLevel, random), ...shuffled(rest, random)].slice(0, count);
+  const sameGroup = others.filter((word) => word.group === target.group);
+  const rest = others.filter((word) => word.group !== target.group);
+  return [...shuffled(sameGroup, random), ...shuffled(rest, random)].slice(0, count);
 }

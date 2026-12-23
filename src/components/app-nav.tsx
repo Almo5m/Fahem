@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartIcon, HomeIcon, MoreIcon, TrophyIcon } from "@/components/ui/icons";
+import { BookIcon, ChartIcon, HomeIcon, MoreIcon, TrophyIcon } from "@/components/ui/icons";
 
 const TABS = [
   { href: "/today", label: "اليوم", Icon: HomeIcon },
+  { href: "/curriculum", label: "المنهج", Icon: BookIcon },
   { href: "/progress", label: "التقدم", Icon: ChartIcon },
   { href: "/ranking", label: "التصنيف", Icon: TrophyIcon },
   { href: "/more", label: "المزيد", Icon: MoreIcon },
@@ -26,7 +27,7 @@ export function AppNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`mx-auto flex min-h-14 w-full max-w-24 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold transition ${
+                className={`mx-auto flex min-h-14 w-full max-w-20 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold transition ${
                   active ? "bg-[var(--primary-soft)] text-[var(--primary)]" : "text-[var(--ink-soft)]"
                 }`}
               >

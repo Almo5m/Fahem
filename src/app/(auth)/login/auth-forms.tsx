@@ -96,6 +96,9 @@ export function AuthForms({ next }: { next: string }) {
           <Button type="submit" block loading={signingIn}>
             ادخل
           </Button>
+          <a href="/forgot" className="flex min-h-11 items-center justify-center text-sm font-bold text-[var(--primary)]">
+            نسيت كلمة السر؟
+          </a>
         </form>
       ) : (
         <form action={signUpSubmit} className="space-y-4">
