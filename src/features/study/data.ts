@@ -111,7 +111,7 @@ export interface Dashboard {
   quota: number;
   remainingNew: number;
   availableNew: number;
-  nextUnit: { id: string; title_ar: string; term: number } | null;
+  nextUnit: { id: string; title_ar: string; term: number; total: number; done: number } | null;
   streak: number;
   weekDays: WeekDay[];
   weekLearned: number;
@@ -172,7 +172,15 @@ export async function getDashboard(db: SupabaseClient, profile: Profile, now = n
     quota,
     remainingNew: remainingNewWords(profile.weekly_target, today, learnedToday),
     availableNew: catalog.filter((word) => !learnedIds.has(word.id)).length,
-    nextUnit: nextUnit ? { id: nextUnit.id, title_ar: nextUnit.title_ar, term: nextUnit.term } : null,
+    nextUnit: nextUnit
+      ? {
+          id: nextUnit.id,
+          title_ar: nextUnit.title_ar,
+          term: nextUnit.term,
+          total: catalog.filter((word) => word.unit_id === nextUnit.id).length,
+          done: catalog.filter((word) => word.unit_id === nextUnit.id && learnedIds.has(word.id)).length,
+        }
+      : null,
     streak: computeStreak(activeDays, today),
     weekDays,
     weekLearned: weekDays.reduce((sum, day) => sum + day.learned, 0),

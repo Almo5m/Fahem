@@ -1,12 +1,10 @@
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
+import { gradeLabel } from "@/features/curriculum/curriculum";
 import { requireOnboarded } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireOnboarded();
+  const profile = await requireOnboarded();
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-lg px-4 pb-28 pt-5">
-      {children}
-      <AppNav />
-    </div>
+    <AppShell user={{ name: profile.display_name, grade: gradeLabel(profile.grade), isAdmin: profile.role === "admin" }}>{children}</AppShell>
   );
 }

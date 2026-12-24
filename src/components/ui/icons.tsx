@@ -127,3 +127,40 @@ export const BookIcon = (props: IconProps) => (
     <path d="M9 8h5" />
   </Base>
 );
+
+/** Points to the left, which is "forward" on right-to-left screens. */
+export const ArrowIcon = (props: IconProps) => (
+  <Base {...props}>
+    <path d="M19 12H5" />
+    <path d="m11 6-6 6 6 6" />
+  </Base>
+);
+
+export const StarIcon = (props: IconProps) => (
+  <Base {...props}>
+    <path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z" />
+  </Base>
+);
+
+export const TargetIcon = (props: IconProps) => (
+  <Base {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="0.8" />
+  </Base>
+);
+
+export const CalendarIcon = (props: IconProps) => (
+  <Base {...props}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </Base>
+);
+
+export const UsersIcon = (props: IconProps) => (
+  <Base {...props}>
+    <circle cx="9" cy="9" r="3.2" />
+    <path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6" />
+    <path d="M16 6.2a3.2 3.2 0 0 1 0 5.6M17.5 14.6c1.7.5 2.7 1.9 3 4.4" />
+  </Base>
+);

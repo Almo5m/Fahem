@@ -13,7 +13,7 @@ interface FeedbackPanelProps {
 /** Shows the verdict with an icon and words, never color alone, plus the right answer. */
 export function FeedbackPanel({ result, message, isEnglishReveal, last, onNext }: FeedbackPanelProps) {
   return (
-    <div role="status" className={`rise space-y-4 rounded-3xl p-5 ${result.correct ? "bg-[var(--good-soft)]" : "bg-[var(--bad-soft)]"}`}>
+    <div role="status" className={`rise space-y-4 rounded-2xl p-5 ${result.correct ? "bg-[var(--good-soft)]" : "bg-[var(--bad-soft)]"}`}>
       <div className={`flex items-center gap-2 text-lg font-black ${result.correct ? "text-[var(--good)]" : "text-[var(--bad)]"}`}>
         {result.correct ? <CheckIcon size={24} /> : <CloseIcon size={24} />}
         <span>{result.correct ? "صح" : "غلط"}</span>

@@ -18,14 +18,14 @@ export function StartForm({ initialName, initialGrade }: { initialName: string; 
       <fieldset className="space-y-2">
         <legend className="mb-2 text-sm font-bold">صفك الدراسي</legend>
         <input type="hidden" name="grade" value={grade ?? ""} />
-        <div className="grid gap-2">
+        <div className="grid gap-2 sm:grid-cols-3">
           {GRADES.map((item) => (
             <button
               key={item.value}
               type="button"
               aria-pressed={grade === item.value}
               onClick={() => setGrade(item.value)}
-              className={`min-h-14 rounded-2xl border-2 px-4 text-start text-base font-black transition ${
+              className={`min-h-16 rounded-2xl border-2 px-4 text-center text-base font-black leading-snug transition ${
                 grade === item.value ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]" : "border-[var(--border)] bg-[var(--surface-strong)]"
               }`}
             >

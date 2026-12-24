@@ -19,15 +19,16 @@
   --color-amber-500: #d97706;
   --color-rose-500: #e11d48;
 
-  --radius-card: 1.25rem;
+  --radius-card: 1rem;
   --radius-pill: 999px;
 }
 
 :root {
-  --bg-from: #eef2fb;
-  --bg-to: #e0f0ee;
-  --surface: rgb(255 255 255 / 0.78);
+  --bg-from: #f1f4fb;
+  --bg-to: #eaf3f1;
+  --surface: #ffffff;
   --surface-strong: #ffffff;
+  --surface-sunken: #f3f6fc;
   --border: #dbe2f0;
   --ink: #0f1b3d;
   --ink-soft: #5a6785;
@@ -47,8 +48,9 @@
 :root[data-theme="dark"] {
   --bg-from: #050d26;
   --bg-to: #0c2150;
-  --surface: rgb(255 255 255 / 0.06);
-  --surface-strong: #121f45;
+  --surface: #101c40;
+  --surface-strong: #14234d;
+  --surface-sunken: #0b1634;
   --border: rgb(255 255 255 / 0.14);
   --ink: #f3f6ff;
   --ink-soft: #a5b1d0;
@@ -69,8 +71,9 @@
   :root:not([data-theme="light"]) {
     --bg-from: #050d26;
     --bg-to: #0c2150;
-    --surface: rgb(255 255 255 / 0.06);
-    --surface-strong: #121f45;
+    --surface: #101c40;
+    --surface-strong: #14234d;
+    --surface-sunken: #0b1634;
     --border: rgb(255 255 255 / 0.14);
     --ink: #f3f6ff;
     --ink-soft: #a5b1d0;
@@ -118,13 +121,20 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(14px);
 }
 
 .card-flat {
-  background: var(--surface-strong);
+  background: var(--surface-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+}
+
+/* Small label above a value, used by stat tiles and section headings. */
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
 }
 
 /* English words and examples stay left-to-right inside right-to-left screens. */

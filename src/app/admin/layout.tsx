@@ -1,33 +1,21 @@
-import Link from "next/link";
+import { BrandMark } from "@/components/app-nav";
 import { requireAdmin } from "@/lib/session";
-
-const LINKS = [
-  { href: "/admin", label: "نظرة عامة" },
-  { href: "/admin/words", label: "الكلمات" },
-  { href: "/admin/import", label: "استيراد" },
-  { href: "/admin/students", label: "الطلاب" },
-];
+import { AdminNav } from "./admin-nav";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-3xl px-4 py-6">
-      <header className="mb-6 space-y-3">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-black">إدارة فاهم</h1>
-          <Link href="/today" className="text-sm font-bold text-[var(--primary)]">
-            للتطبيق
-          </Link>
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 md:px-8">
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={32} />
+            <span className="text-lg font-black">إدارة فاهم</span>
+          </div>
+          <AdminNav />
         </div>
-        <nav aria-label="الإدارة" className="flex flex-wrap gap-2">
-          {LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className="flex min-h-11 items-center rounded-full bg-[var(--primary-soft)] px-4 text-sm font-black text-[var(--primary)]">
-              {link.label}
-            </Link>
-          ))}
-        </nav>
       </header>
-      {children}
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-8">{children}</div>
     </div>
   );
 }

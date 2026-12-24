@@ -25,3 +25,9 @@
 - Placement test and the A1-B1 words moved to a hidden "remedial" track (`REMEDIAL_TRACK` flag in src/lib/features.ts). Code kept for later.
 - DB: units.track/grade/term, lessons, words.lesson_id/sort, profiles.grade/current_unit, words RLS by grade, leaderboard per grade (migration 003).
 - Import JSON now carries grade, term, lessons and a lesson per word. See docs/ai-import-prompt.md.
+
+## 2026-12-24 — تحديث الواجهة
+- تصميم الواجهة اتعاد: قائمة جانبية على الشاشات الكبيرة وشريط سفلي على الموبايل، كروت بخلفية مصمتة.
+- شاشات اليوم والمنهج والتقدم والترتيب والمزيد اتفصلت لصفحة + ملف عرض (view) عشان أسهل في التعديل.
+- مكونات جديدة: Ring, StatTile, PageHeader, EmptyState, Avatar, auth-layout, flow-frame.
+- اتراجعت بصريًا على 390 و820 و1280 فاتح وداكن، واتصلح زحمة شريط الأسبوع على الموبايل.

@@ -19,7 +19,7 @@ export function Field({ label, hint, error, id, className = "", ...rest }: Field
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? messageId : undefined}
-        className={`min-h-12 w-full rounded-2xl border bg-[var(--surface-strong)] px-4 text-base text-[var(--ink)] placeholder:text-[var(--ink-soft)] ${
+        className={`min-h-12 w-full rounded-xl border bg-[var(--surface-sunken)] px-4 text-base text-[var(--ink)] placeholder:text-[var(--ink-soft)] ${
           error ? "border-[var(--bad)]" : "border-[var(--border)]"
         } ${className}`}
         {...rest}
